@@ -1,0 +1,111 @@
+--// Services
+local RP = game:GetService("ReplicatedStorage")
+
+--// ItemData
+local RoomFolder = RP:WaitForChild("Models").RoomModels
+
+--// Class
+local Room = {}
+
+Room.__index = Room
+
+--// Modules
+local Assessment = require(script.Assessment)
+local Registry = require(script.Registry)
+
+--// Types
+local RoomTypes = require(script.CustomTypes)
+
+type RoomData = RoomTypes.RoomData
+type RoomState = RoomTypes.RoomState
+
+--// Class Main Functions
+
+function Room.new(Seed: number)
+	local self = setmetatable({}, Room)
+
+	self.RoomData = {}
+	self.DoorwayDatabase = {}
+	self.StateStorage = {
+		Free = {};
+		SoftDeadEnd = {};
+		HardDeadEnd = {};
+	}
+	self.NextRoomID = 1
+	self.RNG = Random.new(Seed)
+
+	return self
+end
+
+function Room:InitDoorwayData(Map: string)
+	local ConnectivePlaces: Folder = RoomFolder[Map]:WaitForChild("ConnectivePlaces")
+	
+	self.DoorwayDatabase = {}
+	local Database = self.DoorwayDatabase
+	
+	for _, RoomModel: Model in ConnectivePlaces:GetChildren() do
+		for _, Door: Model in RoomModel.Doorway:GetChildren() do
+			local DoorType = Door:GetAttribute("Type")
+			if not Database[DoorType] then Database[DoorType] = {} end
+			if not Database[DoorType][RoomModel.Name] then Database[DoorType][RoomModel.Name] = {} end
+
+			table.insert(Database[DoorType][RoomModel.Name], Door.Name)
+		end
+	end
+end
+
+--// Generation Functions
+
+function Room:GenerateStartRoom(Map: string, GenerationPlot: Folder): Model?
+	local StartingPlaces: Folder = RoomFolder[Map]:WaitForChild("StartingPlaces")
+
+	--// Room Info
+	local StartingRooms = StartingPlaces:GetChildren()
+	table.sort(StartingRooms, function(A, B)
+		return A.Name < B.Name
+	end)
+	
+	--// Seeded Selection
+	local RandomIndex: number = self.RNG:NextInteger(1, #StartingRooms)
+	local RoomModel: Model = StartingRooms[RandomIndex]:Clone()
+	RoomModel.Parent = GenerationPlot.Models
+
+	RoomModel:PivotTo(GenerationPlot.StartPoint.CFrame)
+	
+	--// Initialize Doorway Dictionary
+	local Data = self:CreateRoomData(RoomModel, self.NextRoomID, nil)
+
+	--// Register Room Data
+	RoomModel.Name = tostring(Data.RoomID)
+	self.RoomData[self.NextRoomID] = Data
+	self.StateStorage.Free[self.NextRoomID] = Data
+	self.NextRoomID += 1
+
+	return RoomModel
+end
+
+function Room:GenerateRoom(Map: string, GenerationPlot: Folder): Model?
+	local Models = GenerationPlot.Models
+	local GeneratedRoom = self:AssessCurrRoom(Map)
+
+	if not GeneratedRoom then return nil end
+
+	GeneratedRoom.Parent = Models
+
+	return GeneratedRoom
+end
+
+--// Candidate Assessment Functions
+
+Room.AssessCurrRoom = Assessment.AssessCurrRoom
+Room.AssessCurrDoorway = Assessment.AssessCurrDoorway
+Room.AssessConnRoom = Assessment.AssessConnRoom
+Room.AssessConnDoorway = Assessment.AssessConnDoorway
+
+--// Helper Functions
+
+Room.SetRoomState = Registry.SetRoomState
+Room.RegisterRoom = Registry.RegisterRoom
+Room.CreateRoomData = Registry.CreateRoomData
+
+return Room

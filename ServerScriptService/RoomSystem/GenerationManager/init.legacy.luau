@@ -31,7 +31,7 @@ function Session.new()
 	self.Ongoing = false
 	self.CurrentMap = ""
 	self.Config = nil
-	self.Room = Room.new()
+	self.Room = {}
 	
 	return self
 end
@@ -43,16 +43,20 @@ function GenerationSystem:StartSession(Data)
 	if CurrentSession.Ongoing then return end
 	if typeof(Data) ~= "table" then return end
 	if typeof(Data.Map) ~= "string" then return end
+	if typeof(Data.Seed) ~="number" then return end
 	------- || Validation || -------
 	
 	
+	--// Initialize Map
 	local MapName: string = Data.Map
-	
 	if not MapFolder:FindFirstChild(Data.Map) then MapName = "Template" end
 	
 	local Config = require(MapFolder[MapName])
 	
+	--// Initialize CurrentSession
+	CurrentSession.Room = Room.new(Data.Seed)
 	CurrentSession.Room:InitDoorwayData(MapName)
+	
 	local StartRoom: Model = CurrentSession.Room:GenerateStartRoom(MapName, self.GenerationPlot)
 	
 	CurrentSession.Config = Config
@@ -68,7 +72,7 @@ function GenerationSystem:EndSession()
 	CurrentSession.Ongoing = false
 	CurrentSession.CurrentMap = ""
 	CurrentSession.Config = nil
-	CurrentSession.Room:Destroy()
+	CurrentSession.Room = {}
 	
 	for i,v in pairs(self.GenerationPlot.Models:GetChildren()) do
 		v:Destroy()
@@ -77,7 +81,30 @@ end
 
 local System = GenerationSystem.new()
 
-System:StartSession({Map = "Template"})
+function GenerationSystem:Generate(Data)
+	local CurrentSession = self.Session
+	
+	------- || Validation || -------
+	if not CurrentSession.Ongoing then return end
+	if typeof(Data) ~= "table" then return end
+	if not Data.RequiredRoomCnt then return end
+	if typeof(Data.RequiredRoomCnt) ~= "number" then return end
+	------- || Validation || -------
+	
+	local RequiredRoomCount = Data.RequiredRoomCnt
+	
+	while CurrentSession.Room.NextRoomID - 1 < RequiredRoomCount do
+		local GeneratedRoom = CurrentSession.Room:GenerateRoom(CurrentSession.CurrentMap,self.GenerationPlot)
+
+		if not GeneratedRoom then warn("Unable to generate more room") break end
+		task.wait()
+	end
+end
+
+
+--// Generation Attempt
+System:StartSession({Map = "Template", Seed = 1234})
+System:Generate({RequiredRoomCnt = 2000})
 
 
 
