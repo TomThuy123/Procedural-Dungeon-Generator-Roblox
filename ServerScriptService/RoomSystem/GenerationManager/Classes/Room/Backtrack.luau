@@ -1,0 +1,70 @@
+--// Types
+local RoomTypes = require(script.Parent.CustomTypes)
+
+type RoomData = RoomTypes.RoomData
+type RoomState = RoomTypes.RoomState
+
+local Backtrack = {}
+
+function Backtrack:DeleteRoom(): Model?
+	--// State Storage
+	local StateStorage = self.StateStorage
+	local Free : {[number]: RoomData} = StateStorage.Free
+	local SoftDeadEnd : {[number]: RoomData} = StateStorage.SoftDeadEnd
+	local HardDeadEnd : {[number]: RoomData} = StateStorage.HardDeadEnd
+	
+	--// Validation
+	if next(Free) ~= nil then return nil end
+	if next(HardDeadEnd) == nil then return nil end
+	
+	--// Seeded Selection List
+	local HardRoomIDs = {}
+	for RoomID in pairs(HardDeadEnd) do
+		if not HardDeadEnd[RoomID].ParentRoom.RoomID then continue end
+		table.insert(HardRoomIDs, RoomID)
+	end
+	table.sort(HardRoomIDs)
+	if #HardRoomIDs == 0 then return nil end
+	
+	--// Seeded Selection
+	local RandomIndex: number = self.RNG:NextInteger(1, #HardRoomIDs)
+	local SelectedID: number = HardRoomIDs[RandomIndex]
+	
+	--// Data Info
+	local LeafData: RoomData = HardDeadEnd[SelectedID]
+	local ParentData: RoomData = self.RoomData[LeafData.ParentRoom.RoomID]
+	
+	--// IDs Info
+	local LeafID: number = LeafData.RoomID
+	local ParentID: number = ParentData.RoomID
+	
+	--// Doorways Info
+	local ParentDoorwayName: string = LeafData.ParentRoom.DoorwayIdParent
+	local LeafDoorwayName: string = LeafData.ParentRoom.DoorwayIdChild
+	
+	if not ParentData.Model.Doorway:FindFirstChild(ParentDoorwayName) or not LeafData.Model.Doorway:FindFirstChild(LeafDoorwayName) then return nil end
+	local ParentDoorway: Model = ParentData.Model.Doorway:WaitForChild(ParentDoorwayName)
+	local LeafDoorway: Model = LeafData.Model.Doorway:WaitForChild(LeafDoorwayName)
+	
+	--// Unregistering connections
+	LeafData.Neighbours[ParentID] = nil
+	ParentData.Neighbours[LeafID] = nil
+	
+	ParentDoorway:SetAttribute("Connected", false)
+	LeafDoorway:SetAttribute("Connected", false)
+	
+	ParentData.Connections[ParentDoorwayName] = nil
+	LeafData.Connections[LeafDoorwayName] = nil
+	
+	HardDeadEnd[LeafID] = nil
+	self.RoomData[LeafID] = nil
+	self:SetRoomState(ParentData, "Free")
+	table.insert(ParentData.FreeDoorway, ParentDoorwayName)
+	
+	--// Deletion
+	LeafData.Model:Destroy()
+	
+	return ParentData.Model
+end
+
+return Backtrack

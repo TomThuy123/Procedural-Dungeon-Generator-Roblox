@@ -7,8 +7,8 @@ type DoorwayConnection = {
 
 type ParentRoomLink = {
 	RoomID: number?,
-	DoorwayIdCurr: string?,
-	DoorwayIdConn: string?,
+	DoorwayIdChild: string?,
+	DoorwayIdParent: string?,
 }
 
 export type RoomData = {

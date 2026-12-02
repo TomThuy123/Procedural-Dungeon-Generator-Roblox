@@ -12,6 +12,7 @@ Room.__index = Room
 --// Modules
 local Assessment = require(script.Assessment)
 local Registry = require(script.Registry)
+local Backtrack = require(script.Backtrack)
 
 --// Types
 local RoomTypes = require(script.CustomTypes)
@@ -24,13 +25,13 @@ type RoomState = RoomTypes.RoomState
 function Room.new(Seed: number)
 	local self = setmetatable({}, Room)
 
-	self.RoomData = {}
+	self.RoomData = {} :: {[number]: RoomData}
 	self.DoorwayDatabase = {}
 	self.StateStorage = {
-		Free = {};
-		SoftDeadEnd = {};
-		HardDeadEnd = {};
-	}
+		Free = {} :: {[number]: RoomData};
+		SoftDeadEnd = {} :: {[number]: RoomData};
+		HardDeadEnd = {} :: {[number]: RoomData};
+	} 
 	self.NextRoomID = 1
 	self.RNG = Random.new(Seed)
 
@@ -92,12 +93,24 @@ function Room:GenerateRoom(Map: string, GenerationPlot: Folder): Model?
 	local Models = GenerationPlot.Models
 	local GeneratedRoom = self:AssessCurrRoom(Map)
 
-	if not GeneratedRoom then return nil end
+	if not GeneratedRoom then 
+		warn("Hard Dead End reached, attempting backtrack")
+		self:Backtrack()
+		return nil 
+	end
 
 	GeneratedRoom.Parent = Models
 
 	return GeneratedRoom
 end
+
+function Room:Backtrack()
+	
+end
+
+--// Backtrack Functions
+
+Room.DeleteRoom = Backtrack.DeleteRoom()
 
 --// Candidate Assessment Functions
 

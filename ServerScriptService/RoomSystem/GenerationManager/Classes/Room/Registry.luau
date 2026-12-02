@@ -36,8 +36,8 @@ function Registry:RegisterRoom(ParentData: RoomData, CurrDoorway: Model, ConnRoo
 	--// Establish Parent
 	ConnData.ParentRoom = {
 		RoomID = ParentData.RoomID;
-		DoorwayIdCurr = ConnDoor.Name;
-		DoorwayIdConn = CurrDoorway.Name;
+		DoorwayIdChild = ConnDoor.Name;
+		DoorwayIdParent = CurrDoorway.Name;
 	}
 
 	--// Establish Connections
