@@ -140,9 +140,17 @@ function Assessment:AssessConnDoorway(CurrDoorway: Model, ConnRoom: Model): (Mod
 		local SelectedID: string = ConnDoorwayIDs[RandomIndex]
 		local ConnDoorway: Model = ConnRoom.Doorway[SelectedID]
 
+		--// Direction Compatibility Check
+		local CurrToConnCheck = self:CheckDirectionCompatibility(CurrDoorway, ConnDoorway)
+		local ConnToCurrCheck = self:CheckDirectionCompatibility(ConnDoorway, CurrDoorway)
+		if not CurrToConnCheck or not ConnToCurrCheck then
+			table.remove(ConnDoorwayIDs, RandomIndex)
+			continue
+		end
+		
 		--// New Room Positioning
 		Placement.AlignRoom(CurrDoorway, ConnRoom, ConnDoorway)
-
+		
 		--// New Room Collision Check
 		if Placement.CheckCollision(ConnRoom) then
 			table.remove(ConnDoorwayIDs, RandomIndex)

@@ -45,6 +45,10 @@ function Room:InitDoorwayData(Map: string)
 	
 	for _, RoomModel: Model in ConnectivePlaces:GetChildren() do
 		for _, Door: Model in RoomModel.Doorway:GetChildren() do
+			--// Validate Doorway Attributes
+			self:ApplyDoorwayDefault(Door)
+			
+			--// Assign Doorway types to database
 			local DoorType = Door:GetAttribute("Type")
 			if not Database[DoorType] then Database[DoorType] = {} end
 			if not Database[DoorType][RoomModel.Name] then Database[DoorType][RoomModel.Name] = {} end
@@ -107,5 +111,8 @@ Room.AssessConnDoorway = Assessment.AssessConnDoorway
 Room.SetRoomState = Registry.SetRoomState
 Room.RegisterRoom = Registry.RegisterRoom
 Room.CreateRoomData = Registry.CreateRoomData
+Room.ApplyDoorwayDefault = Registry.ApplyDoorwayDefault
+Room.SplitCompatibleDirections = Registry.SplitCompatibleDirections
+Room.CheckDirectionCompatibility = Registry.CheckDirectionCompatibility
 
 return Room

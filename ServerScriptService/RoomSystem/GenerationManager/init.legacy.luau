@@ -104,7 +104,7 @@ end
 
 --// Generation Attempt
 System:StartSession({Map = "Template", Seed = 1234})
-System:Generate({RequiredRoomCnt = 2000})
+System:Generate({RequiredRoomCnt = 4000})
 
 
 
