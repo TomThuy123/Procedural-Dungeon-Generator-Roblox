@@ -97,9 +97,9 @@ function Room:GenerateRoom(Map: string, GenerationPlot: Folder): Model?
 
 	if not GeneratedRoom then 
 		warn("Hard Dead End reached, attempting backtrack")
-		GeneratedRoom = self:Backtrack()
+		GeneratedRoom = self:Backtrack(Map)
 		if not GeneratedRoom then 
-			warn("Can't backtrack, ending generation")
+			warn("Can't backtrack, ending soft generation")
 			return nil 
 		end
 	end
@@ -112,13 +112,15 @@ end
 --// Backtrack Functions
 
 function Room:Backtrack(Map: string): Model?
-	while self:DeleteRoom() and self.SoftBacktrackCounter<self.SoftBacktrackCap do
+	--// Backtrack loop
+	while self.SoftBacktrackCounter < self.SoftBacktrackCap do
+		if not self:DeleteRoom() then return nil end
 		self.SoftBacktrackCounter += 1
+		
+		--// Generate New Room
 		local ConnRoom = self:AssessCurrRoom(Map)
-
-		if ConnRoom then
-			return ConnRoom
-		end
+		
+		if ConnRoom then return ConnRoom end
 	end
 	
 	return nil
