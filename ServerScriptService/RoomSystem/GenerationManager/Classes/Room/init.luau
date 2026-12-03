@@ -22,7 +22,7 @@ type RoomState = RoomTypes.RoomState
 
 --// Class Main Functions
 
-function Room.new(Seed: number)
+function Room.new(Seed: number, SoftBacktrackCap: number)
 	local self = setmetatable({}, Room)
 
 	self.RoomData = {} :: {[number]: RoomData}
@@ -34,7 +34,9 @@ function Room.new(Seed: number)
 	} 
 	self.NextRoomID = 1
 	self.RNG = Random.new(Seed)
-
+	self.SoftBacktrackCap = SoftBacktrackCap
+	self.SoftBacktrackCounter = 0
+	
 	return self
 end
 
@@ -95,8 +97,11 @@ function Room:GenerateRoom(Map: string, GenerationPlot: Folder): Model?
 
 	if not GeneratedRoom then 
 		warn("Hard Dead End reached, attempting backtrack")
-		self:Backtrack()
-		return nil 
+		GeneratedRoom = self:Backtrack()
+		if not GeneratedRoom then 
+			warn("Can't backtrack, ending generation")
+			return nil 
+		end
 	end
 
 	GeneratedRoom.Parent = Models
@@ -104,13 +109,22 @@ function Room:GenerateRoom(Map: string, GenerationPlot: Folder): Model?
 	return GeneratedRoom
 end
 
-function Room:Backtrack()
-	
-end
-
 --// Backtrack Functions
 
-Room.DeleteRoom = Backtrack.DeleteRoom()
+function Room:Backtrack(Map: string): Model?
+	while self:DeleteRoom() and self.SoftBacktrackCounter<self.SoftBacktrackCap do
+		self.SoftBacktrackCounter += 1
+		local ConnRoom = self:AssessCurrRoom(Map)
+
+		if ConnRoom then
+			return ConnRoom
+		end
+	end
+	
+	return nil
+end
+
+Room.DeleteRoom = Backtrack.DeleteRoom
 
 --// Candidate Assessment Functions
 
