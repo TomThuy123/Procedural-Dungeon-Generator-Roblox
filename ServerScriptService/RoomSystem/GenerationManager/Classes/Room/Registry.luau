@@ -30,6 +30,24 @@ function Registry:SetRoomState(Data: RoomData, NewState: RoomState)
 	self.StateStorage[NewState][Data.RoomID] = Data
 end
 
+function Registry:UpdateRoomState(Data: RoomData)
+	if #Data.FreeDoorway > 0 then
+		self:SetRoomState(Data, "Free")
+		return
+	end
+
+	local ParentRoomID = Data.ParentRoom.RoomID
+
+	for RoomID in Data.Neighbours do
+		if RoomID ~= ParentRoomID then
+			self:SetRoomState(Data, "SoftDeadEnd")
+			return
+		end
+	end
+
+	self:SetRoomState(Data, "HardDeadEnd")
+end
+
 function Registry:RegisterRoom(ParentData: RoomData, CurrDoorway: Model, ConnRoom: Model, ConnDoor: Model)
 	local ConnData = self:CreateRoomData(ConnRoom, self.NextRoomID, ConnDoor)
 	
@@ -60,6 +78,11 @@ function Registry:RegisterRoom(ParentData: RoomData, CurrDoorway: Model, ConnRoo
 	if #ConnData.FreeDoorway == 0 then
 		ConnData.State = "HardDeadEnd"
 	end
+	
+	--// Establish Doorway States
+	CurrDoorway:SetAttribute("Connected", true)
+	ConnDoor:SetAttribute("Connected", true)
+	ConnDoor:SetAttribute("State", "Entrance")
 	
 	self.RoomData[ConnData.RoomID] = ConnData
 	self.StateStorage[ConnData.State][ConnData.RoomID] = ConnData

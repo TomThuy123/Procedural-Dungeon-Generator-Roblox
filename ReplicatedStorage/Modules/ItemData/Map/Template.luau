@@ -1,3 +1,11 @@
-local module = {}
+local Map = {
+	RoomWithCustom = {
+		RoomA7 = {
+			CanOnlyConnectWith = {
+				RoomType = "RoomA5"
+			}
+		}
+	};
+}
 
-return module
+return Map

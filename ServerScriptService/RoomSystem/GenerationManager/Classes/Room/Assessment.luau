@@ -6,6 +6,7 @@ local RoomFolder = RP:WaitForChild("Models").RoomModels
 
 --// Modules
 local Placement = require(script.Parent.Placement)
+local RoomCustoms = require(script.Parent.RoomCustoms)
 
 --// Types
 local RoomTypes = require(script.Parent.CustomTypes)
@@ -17,7 +18,7 @@ local Assessment = {}
 
 --// Assessment Functions
 
-function Assessment:AssessCurrRoom(Map: string): Model?
+function Assessment:AssessCurrRoom(): Model?
 	--// Room and Door Info
 	local FreeRoomIDs = {}
 	for RoomID in pairs(self.StateStorage.Free) do
@@ -32,7 +33,7 @@ function Assessment:AssessCurrRoom(Map: string): Model?
 		local CurrData: RoomData = self.StateStorage.Free[SelectedID]
 
 		--// Assess CurrDoorway
-		local ConnRoom = self:AssessCurrDoorway(CurrData, Map)
+		local ConnRoom = self:AssessCurrDoorway(CurrData)
 
 		--// Validate CurrDoorway
 		if ConnRoom then
@@ -44,7 +45,7 @@ function Assessment:AssessCurrRoom(Map: string): Model?
 	return nil
 end
 
-function Assessment:AssessCurrDoorway(CurrData: RoomData, Map: string): Model?	
+function Assessment:AssessCurrDoorway(CurrData: RoomData): Model?	
 	--// Room and Door Info
 	local ConnRoom: Model?, ConnDoorway: Model?
 	local CurrFreeDoorwayIDs = CurrData.FreeDoorway
@@ -54,10 +55,10 @@ function Assessment:AssessCurrDoorway(CurrData: RoomData, Map: string): Model?
 		--// Seeded Selection
 		local RandomIndex: number = self.RNG:NextInteger(1, #CurrFreeDoorwayIDs)
 		local SelectedID: string = CurrFreeDoorwayIDs[RandomIndex]
-		local CurrDoorway = CurrData.Model.Doorway[SelectedID]	
+		local CurrDoorway: Model = CurrData.Model.Doorway[SelectedID]	
 
 		--// Assess ConnRoom
-		ConnRoom, ConnDoorway = self:AssessConnRoom(CurrDoorway, Map)
+		ConnRoom, ConnDoorway = self:AssessConnRoom(CurrData, CurrDoorway)
 		table.remove(CurrFreeDoorwayIDs, RandomIndex)
 
 		--// Validate ConnRoom
@@ -66,35 +67,16 @@ function Assessment:AssessCurrDoorway(CurrData: RoomData, Map: string): Model?
 		end
 
 		--// Register Curr/Conn Rooms
-		CurrDoorway:SetAttribute("Connected", true)
-		ConnDoorway:SetAttribute("Connected", true)
-		ConnDoorway:SetAttribute("State", "Entrance")
 		self:RegisterRoom(CurrData, CurrDoorway, ConnRoom, ConnDoorway)	
-
 		break
 	end
 
 	--// Update CurrRoom state
-	if #CurrFreeDoorwayIDs == 0 then
-		local HasChild = ConnRoom ~= nil
-
-		--//Check if CurrRoom has any children
-		for RoomID: number in pairs(CurrData.Neighbours) do
-			if RoomID ~= CurrData.ParentRoom.RoomID then
-				HasChild = true
-				break
-			end
-		end
-
-		local NewState: RoomState
-		if HasChild then NewState = "SoftDeadEnd" else NewState = "HardDeadEnd" end
-		self:SetRoomState(CurrData, NewState)
-	end
-
+	self:UpdateRoomState(CurrData)
 	return ConnRoom
 end
 
-function Assessment:AssessConnRoom(CurrDoorway: Model, Map: string): (Model?, Model?)	
+function Assessment:AssessConnRoom(CurrData: RoomData, CurrDoorway: Model): (Model?, Model?)	
 	--// Room and Door Info
 	local CurrDoorType: string = CurrDoorway:GetAttribute("Type")
 	local CompatibleRooms = self.DoorwayDatabase[CurrDoorType]
@@ -110,14 +92,14 @@ function Assessment:AssessConnRoom(CurrDoorway: Model, Map: string): (Model?, Mo
 		--// Seeded Selection
 		local RandomIndex: number = self.RNG:NextInteger(1, #ConnRoomIDs)
 		local SelectedID: string = ConnRoomIDs[RandomIndex]
-		local CandidateConnRoom: Model = RoomFolder[Map]["ConnectivePlaces"][SelectedID]:Clone()
+		local CandidateConnRoom: Model = RoomFolder[self.Map]["ConnectivePlaces"][SelectedID]:Clone()
 
 		--// Assess ConnDoorway
-		local ConnRoom: Model?, ConnDoorway: Model? = self:AssessConnDoorway(CurrDoorway, CandidateConnRoom)
+		local ConnDoorway = self:AssessConnDoorway(CurrData, CurrDoorway, CandidateConnRoom)
 
 		--// Validate ConnDoorway
-		if ConnRoom and ConnDoorway then
-			return ConnRoom, ConnDoorway
+		if ConnDoorway then
+			return CandidateConnRoom, ConnDoorway
 		end
 
 		CandidateConnRoom:Destroy()
@@ -127,7 +109,7 @@ function Assessment:AssessConnRoom(CurrDoorway: Model, Map: string): (Model?, Mo
 	return nil, nil
 end
 
-function Assessment:AssessConnDoorway(CurrDoorway: Model, ConnRoom: Model): (Model?, Model?)	
+function Assessment:AssessConnDoorway(CurrData: RoomData, CurrDoorway: Model, ConnRoom: Model): Model?
 	--// Room and Door Info
 	local CurrDoorType: string = CurrDoorway:GetAttribute("Type")
 	local ConnRoomName: string = ConnRoom.Name
@@ -138,29 +120,32 @@ function Assessment:AssessConnDoorway(CurrDoorway: Model, ConnRoom: Model): (Mod
 		--// Seeded Selection
 		local RandomIndex: number = self.RNG:NextInteger(1, #ConnDoorwayIDs)
 		local SelectedID: string = ConnDoorwayIDs[RandomIndex]
+		table.remove(ConnDoorwayIDs, RandomIndex)
+		
 		local ConnDoorway: Model = ConnRoom.Doorway[SelectedID]
 
 		--// Direction Compatibility Check
 		local CurrToConnCheck = self:CheckDirectionCompatibility(CurrDoorway, ConnDoorway)
 		local ConnToCurrCheck = self:CheckDirectionCompatibility(ConnDoorway, CurrDoorway)
-		if not CurrToConnCheck or not ConnToCurrCheck then
-			table.remove(ConnDoorwayIDs, RandomIndex)
-			continue
-		end
+		if not CurrToConnCheck or not ConnToCurrCheck then continue end
 		
 		--// New Room Positioning
 		Placement.AlignRoom(CurrDoorway, ConnRoom, ConnDoorway)
 		
-		--// New Room Collision Check
-		if Placement.CheckCollision(ConnRoom) then
-			table.remove(ConnDoorwayIDs, RandomIndex)
-			continue
-		end
+		--// Additional Checks
+		local Context = {
+			CurrData = CurrData,
+			ConnDoorway = ConnDoorway,
+			ConnRoom = ConnRoom,
+			Map = self.Map,
+			Config = self.Config,
+		}
+		if not RoomCustoms.CheckCustom(Context) or Placement.CheckCollision(ConnRoom) then continue end
 
-		return ConnRoom, ConnDoorway
+		return ConnDoorway
 	end
 
-	return nil, nil
+	return nil
 end
 
 return Assessment

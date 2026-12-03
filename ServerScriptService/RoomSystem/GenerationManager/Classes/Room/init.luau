@@ -22,7 +22,7 @@ type RoomState = RoomTypes.RoomState
 
 --// Class Main Functions
 
-function Room.new(Seed: number, SoftBacktrackCap: number)
+function Room.new(CurrentSession)
 	local self = setmetatable({}, Room)
 
 	self.RoomData = {} :: {[number]: RoomData}
@@ -33,14 +33,17 @@ function Room.new(Seed: number, SoftBacktrackCap: number)
 		HardDeadEnd = {} :: {[number]: RoomData};
 	} 
 	self.NextRoomID = 1
-	self.RNG = Random.new(Seed)
-	self.SoftBacktrackCap = SoftBacktrackCap
+	self.RNG = Random.new(CurrentSession.SeedRNG:NextInteger(1,2147483467))
+	self.SoftBacktrackCap = CurrentSession.SoftBacktrackCap
 	self.SoftBacktrackCounter = 0
+	self.Config = CurrentSession.Config
+	self.Map = CurrentSession.CurrentMap
 	
 	return self
 end
 
-function Room:InitDoorwayData(Map: string)
+function Room:InitDoorwayData()
+	local Map = self.Map
 	local ConnectivePlaces: Folder = RoomFolder[Map]:WaitForChild("ConnectivePlaces")
 	
 	self.DoorwayDatabase = {}
@@ -63,14 +66,13 @@ end
 
 --// Generation Functions
 
-function Room:GenerateStartRoom(Map: string, GenerationPlot: Folder): Model?
+function Room:GenerateStartRoom(GenerationPlot: Folder): Model?
+	local Map = self.Map
 	local StartingPlaces: Folder = RoomFolder[Map]:WaitForChild("StartingPlaces")
 
 	--// Room Info
 	local StartingRooms = StartingPlaces:GetChildren()
-	table.sort(StartingRooms, function(A, B)
-		return A.Name < B.Name
-	end)
+	table.sort(StartingRooms, function(A, B) return A.Name < B.Name end)
 	
 	--// Seeded Selection
 	local RandomIndex: number = self.RNG:NextInteger(1, #StartingRooms)
@@ -91,13 +93,13 @@ function Room:GenerateStartRoom(Map: string, GenerationPlot: Folder): Model?
 	return RoomModel
 end
 
-function Room:GenerateRoom(Map: string, GenerationPlot: Folder): Model?
+function Room:GenerateRoom(GenerationPlot: Folder): Model?
 	local Models = GenerationPlot.Models
-	local GeneratedRoom = self:AssessCurrRoom(Map)
-
+	local GeneratedRoom = self:AssessCurrRoom()
+	
 	if not GeneratedRoom then 
 		warn("Hard Dead End reached, attempting backtrack")
-		GeneratedRoom = self:Backtrack(Map)
+		GeneratedRoom = self:Backtrack()
 		if not GeneratedRoom then 
 			warn("Can't backtrack, ending soft generation")
 			return nil 
@@ -111,14 +113,14 @@ end
 
 --// Backtrack Functions
 
-function Room:Backtrack(Map: string): Model?
+function Room:Backtrack(): Model?
 	--// Backtrack loop
 	while self.SoftBacktrackCounter < self.SoftBacktrackCap do
 		if not self:DeleteRoom() then return nil end
 		self.SoftBacktrackCounter += 1
 		
 		--// Generate New Room
-		local ConnRoom = self:AssessCurrRoom(Map)
+		local ConnRoom = self:AssessCurrRoom()
 		
 		if ConnRoom then return ConnRoom end
 	end
@@ -138,6 +140,7 @@ Room.AssessConnDoorway = Assessment.AssessConnDoorway
 --// Helper Functions
 
 Room.SetRoomState = Registry.SetRoomState
+Room.UpdateRoomState = Registry.UpdateRoomState
 Room.RegisterRoom = Registry.RegisterRoom
 Room.CreateRoomData = Registry.CreateRoomData
 Room.ApplyDoorwayDefault = Registry.ApplyDoorwayDefault

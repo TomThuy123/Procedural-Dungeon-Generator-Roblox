@@ -26,73 +26,57 @@ function GenerationSystem.new()
 	return self
 end
 
-function Session.new()
-	local self = setmetatable({}, Session)
-	
-	self.Ongoing = false
-	self.CurrentMap = ""
-	self.Config = nil
-	self.Room = {}
-	self.SeedRNG = 0
-	self.GenerationCap = 0
-	self.GenerationCounter = 0
-	self.SoftBacktrackCap = 0;
-	
-	return self
+function Session.new(Data, MapName, Config)
+	if not Data then
+		return setmetatable({ Ongoing = false }, Session)
+	end
+
+	return setmetatable({
+		Ongoing = true,
+		CurrentMap = MapName,
+		Config = Config,
+		OriginalSeed = Data.Seed,
+		SeedRNG = Random.new(Data.Seed),
+		GenerationCap = Data.GenerationCap,
+		GenerationCounter = 0,
+		SoftBacktrackCap = Data.SoftBacktrackCap,
+	}, Session)
 end
 
 function GenerationSystem:EndSession()
-	local CurrentSession = self.Session
+	if not self.Session.Ongoing then return end
 
-	if not CurrentSession.Ongoing then return end
-	CurrentSession.Ongoing = false
-	CurrentSession.CurrentMap = ""
-	CurrentSession.Config = nil
-	CurrentSession.Room = {}
-	CurrentSession.SeedRNG = 0
-	CurrentSession.GenerationCap = 0
-	CurrentSession.GenerationCounter = 0
-	CurrentSession.SoftBacktrackCap = 0;
+	self.Session.Ongoing = false
+	self.Session = Session.new()
 
-	for i,v in pairs(self.GenerationPlot.Models:GetChildren()) do
-		v:Destroy()
+	for _, Model in self.GenerationPlot.Models:GetChildren() do
+		Model:Destroy()
 	end
 end
 
 function GenerationSystem:StartSession(Data)
-	local CurrentSession = self.Session
-	
-	------- || Validation || -------
-	if CurrentSession.Ongoing then return end
+	-----------|| Validation ||-----------
+	if self.Session.Ongoing then return end
 	if typeof(Data) ~= "table" then return end
 	if typeof(Data.Map) ~= "string" then return end
-	if typeof(Data.Seed) ~="number" then return end
+	if typeof(Data.Seed) ~= "number" then return end
 	if typeof(Data.SoftBacktrackCap) ~= "number" then return end
 	if typeof(Data.GenerationCap) ~= "number" then return end
-	------- || Validation || -------
+	-----------|| Validation ||-----------
 	
-	
-	--// Initialize Map
+	--// Establishing Map
 	local MapName: string = Data.Map
-	if not MapFolder:FindFirstChild(Data.Map) then MapName = "Template" end
-	
-	--// Initialize CurrentSession
-	CurrentSession.OriginalSeed = Random.new(Data.Seed)
-	CurrentSession.Config = require(MapFolder[MapName])
-	CurrentSession.CurrentMap = MapName
-	CurrentSession.Ongoing = true
-	CurrentSession.GenerationCap = Data.GenerationCap
-	CurrentSession.GenerationCounter = 0
-	CurrentSession.SoftBacktrackCap = Data.SoftBacktrackCap
-	CurrentSession.SeedRNG = Random.new(Data.Seed)
-	
-	--// Initialize Room
-	CurrentSession.Room = Room.new(CurrentSession.SeedRNG:NextInteger(1,2147483467), CurrentSession.SoftBacktrackCap)
-	CurrentSession.Room:InitDoorwayData(MapName)
+	if not MapFolder:FindFirstChild(MapName) then MapName = "Template" end
 
-	--// Create Start Room
-	local StartRoom: Model = CurrentSession.Room:GenerateStartRoom(MapName, self.GenerationPlot)
-	
+	local Config = require(MapFolder[MapName])
+	local CurrentSession = Session.new(Data, MapName, Config)
+
+	--// Establishing Room
+	CurrentSession.Room = Room.new(CurrentSession)
+	CurrentSession.Room:InitDoorwayData()
+	CurrentSession.Room:GenerateStartRoom(self.GenerationPlot)
+
+	self.Session = CurrentSession
 end
 
 --// Generation Functions
@@ -108,35 +92,34 @@ function GenerationSystem:Generate(Data)
 	
 	local RequiredRoomCount = Data.RequiredRoomCnt
 	
-	while #self.GenerationPlot.Models:GetChildren() < RequiredRoomCount do
-		--// Attempt generating room
-		local GeneratedRoom = CurrentSession.Room:GenerateRoom(CurrentSession.CurrentMap,self.GenerationPlot)
-		
-		--// Backtrack's soft cap reached, using new seed
-		if not GeneratedRoom then warn("Seed failed, attempting new Seed!") 
-			task.spawn(function()
-				--// Generation Cap reached, ending seed usage.
-				if CurrentSession.GenerationCounter >= CurrentSession.GenerationCap then
-					warn("This seed is invalid, please try another one.")
-					self:EndSession()
-					return
-				end
-				CurrentSession.GenerationCounter += 1
-				self:NewSeed()
-				self:Generate(Data)
-			end)
-			break 
+	local Models = self.GenerationPlot.Models
+	
+	while #Models:GetChildren() < RequiredRoomCount do
+		local GeneratedRoom = CurrentSession.Room:GenerateRoom(self.GenerationPlot)
+
+		if GeneratedRoom then
+			task.wait()
+			continue
 		end
+
+		if CurrentSession.GenerationCounter >= CurrentSession.GenerationCap then
+			warn("Generation retry limit reached.")
+			self:EndSession()
+			return
+		end
+
+		warn("Seed failed, attempting a new seed.")
+		CurrentSession.GenerationCounter += 1
+		self:NewRoom()
 		task.wait()
 	end
 end
 
-function GenerationSystem:NewSeed()
+function GenerationSystem:NewRoom()
 	local CurrentSession = self.Session
 
-	--// Seeded Selection
-	local NextSeed = CurrentSession.SeedRNG:NextInteger(1,2147483467)
-	CurrentSession.Room = Room.new(NextSeed, CurrentSession.SoftBacktrackCap)
+	--// New Room
+	CurrentSession.Room = Room.new(CurrentSession)
 	CurrentSession.Room:InitDoorwayData(CurrentSession.CurrentMap)
 	
 	--// Model Deletion
@@ -145,7 +128,7 @@ function GenerationSystem:NewSeed()
 	end
 
 	--// Create Start Room
-	local StartRoom: Model = CurrentSession.Room:GenerateStartRoom(CurrentSession.CurrentMap, self.GenerationPlot)
+	local StartRoom: Model = CurrentSession.Room:GenerateStartRoom(self.GenerationPlot)
 end
 
 --// Generation Attempt
