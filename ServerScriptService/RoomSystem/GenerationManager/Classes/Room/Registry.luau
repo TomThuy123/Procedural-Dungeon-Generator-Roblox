@@ -85,6 +85,8 @@ function Registry:RegisterRoom(ParentData: RoomData, CurrDoorway: Model, ConnRoo
 	ConnDoor:SetAttribute("State", "Entrance")
 	
 	self.RoomData[ConnData.RoomID] = ConnData
+	local RoomType = ConnData.RoomType
+	self.RoomCount[RoomType] = (self.RoomCount[RoomType] or 0) + 1
 	self.StateStorage[ConnData.State][ConnData.RoomID] = ConnData
 	self.NextRoomID += 1
 end

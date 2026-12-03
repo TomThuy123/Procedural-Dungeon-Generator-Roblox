@@ -15,8 +15,6 @@ Session.__index = Session
 
 local Room = require(ClassLibrary:WaitForChild("Room"))
 
---// Helper Functions
-
 --// Registry Functions
 function GenerationSystem.new()
 	local self = setmetatable({}, GenerationSystem)

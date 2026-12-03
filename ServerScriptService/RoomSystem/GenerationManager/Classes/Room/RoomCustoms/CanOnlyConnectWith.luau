@@ -6,11 +6,11 @@ function module.Check(Context, Info)
 	local ConnRoom = Context.ConnRoom
 	local Map = Context.Map
 	
-	if typeof(Info) ~= "table" or typeof(Info.RoomType) ~= "string" then
+	if typeof(Info) ~= "table" or typeof(Info.RoomType) ~= "table" then
 		return nil
 	end
-
-	return CurrData.RoomType == Info.RoomType
+	
+	return Info.RoomType[CurrData.RoomType] == true
 end
 
 return module

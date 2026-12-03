@@ -58,6 +58,7 @@ function Backtrack:DeleteRoom(): Model?
 	
 	HardDeadEnd[LeafID] = nil
 	self.RoomData[LeafID] = nil
+	self.RoomCount[LeafData.RoomType] -= 1
 	table.insert(ParentData.FreeDoorway, ParentDoorwayName)
 	self:UpdateRoomState(ParentData)
 	

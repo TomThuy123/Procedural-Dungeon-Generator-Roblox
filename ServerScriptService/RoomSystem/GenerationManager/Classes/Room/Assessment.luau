@@ -7,6 +7,7 @@ local RoomFolder = RP:WaitForChild("Models").RoomModels
 --// Modules
 local Placement = require(script.Parent.Placement)
 local RoomCustoms = require(script.Parent.RoomCustoms)
+local MapCustoms = require(script.Parent.MapCustoms)
 
 --// Types
 local RoomTypes = require(script.Parent.CustomTypes)
@@ -139,8 +140,9 @@ function Assessment:AssessConnDoorway(CurrData: RoomData, CurrDoorway: Model, Co
 			ConnRoom = ConnRoom,
 			Map = self.Map,
 			Config = self.Config,
+			RoomObject = self,
 		}
-		if not RoomCustoms.CheckCustom(Context) or Placement.CheckCollision(ConnRoom) then continue end
+		if not RoomCustoms.CheckCustom(Context) or not MapCustoms.CheckCustom(Context) or Placement.CheckCollision(ConnRoom) then continue end
 
 		return ConnDoorway
 	end
