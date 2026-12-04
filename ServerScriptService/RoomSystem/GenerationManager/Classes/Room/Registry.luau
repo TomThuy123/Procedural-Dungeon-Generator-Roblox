@@ -1,9 +1,3 @@
---// Services
-local RP = game:GetService("ReplicatedStorage")
-
---// ItemData
-local RoomFolder = RP:WaitForChild("Models").RoomModels
-
 --// Infos
 local DoorwayDefaults = {
 	Connected = false;
@@ -11,7 +5,6 @@ local DoorwayDefaults = {
 	Type = "A1";
 	DirectionType = "Sideway";
 	CompatibleDirections = "Any"
-	
 }
 
 --// Types
@@ -49,7 +42,7 @@ function Registry:UpdateRoomState(Data: RoomData)
 end
 
 function Registry:ConnectRoom(ParentData: RoomData, CurrDoorway: Model, ConnRoom: Model, ConnDoor: Model)
-	local ConnData = self:CreateRoomData(ConnRoom, self.NextRoomID, ConnDoor)
+	local ConnData: RoomData = self:CreateRoomData(ConnRoom, self.NextRoomID, ConnDoor)
 	
 	--// Establish Parent
 	ConnData.ParentRoom = {
@@ -94,7 +87,7 @@ function Registry:CreateRoomData(RoomModel: Model, RoomID: number, Entrance: Mod
 		State = "Free";
 	}
 
-	for _, Doorway in RoomModel.Doorway:GetChildren() do
+	for _, Doorway: Model in RoomModel.Doorway:GetChildren() do
 		self:ApplyDoorwayDefault(Doorway)
 		if Doorway ~= Entrance then
 			table.insert(Data.FreeDoorway, Doorway.Name)
@@ -105,8 +98,8 @@ function Registry:CreateRoomData(RoomModel: Model, RoomID: number, Entrance: Mod
 end
 
 function Registry:RegisterRoomData(Data: RoomData)
-	local RoomID = Data.RoomID
-	local RoomType = Data.RoomType
+	local RoomID: number = Data.RoomID
+	local RoomType: string = Data.RoomType
 
 	Data.Model.Name = tostring(RoomID)
 	self.RoomData[RoomID] = Data

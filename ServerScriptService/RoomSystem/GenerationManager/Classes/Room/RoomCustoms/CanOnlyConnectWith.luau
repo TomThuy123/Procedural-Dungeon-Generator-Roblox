@@ -4,7 +4,7 @@ type ContextType = RoomTypes.ContextType
 
 local module = {}
 
-function module.Check(Context: ContextType, Info)
+function module.Check(Context: ContextType, Info): boolean?
 	local CurrData = Context.CurrData
 	
 	if typeof(Info) ~= "table" or typeof(Info.RoomType) ~= "table" then

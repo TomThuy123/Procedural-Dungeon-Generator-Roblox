@@ -60,8 +60,8 @@ function Placement.CheckDirectionCompatibility(CurrDoorway: Model, ConnDoorway: 
 	assert(ConnDoorway:IsA("Model"), "Expected a doorway Model")
 
 	--// Direction Validation
-	local CurrCompatibleDirections = CurrDoorway:GetAttribute("CompatibleDirections")
-	local ConnDirectionType = ConnDoorway:GetAttribute("DirectionType")
+	local CurrCompatibleDirections: string = CurrDoorway:GetAttribute("CompatibleDirections")
+	local ConnDirectionType: string = ConnDoorway:GetAttribute("DirectionType")
 	if CurrCompatibleDirections == "Any" or CurrCompatibleDirections == "" then return true end
 	local CurrCompatibleList = Placement.SplitCompatibleDirections(CurrCompatibleDirections)
 	if CurrCompatibleList[ConnDirectionType] then return true end

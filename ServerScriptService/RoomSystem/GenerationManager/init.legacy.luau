@@ -8,6 +8,7 @@ local MapFolder = RP:WaitForChild("Modules").ItemData.Map
 local SessionTypes = require(script.CustomTypes)
 
 type SessionData = SessionTypes.SessionData
+type MapConfig = SessionTypes.MapConfig
 
 --// Classes
 local ClassLibrary = script:WaitForChild("Classes")
@@ -29,7 +30,7 @@ function GenerationSystem.new()
 	return self
 end
 
-function Session.new(Data, MapName, Config)
+function Session.new(Data: SessionData?, MapName: string?, Config: MapConfig?)
 	if not Data then
 		return setmetatable({ Ongoing = false }, Session)
 	end

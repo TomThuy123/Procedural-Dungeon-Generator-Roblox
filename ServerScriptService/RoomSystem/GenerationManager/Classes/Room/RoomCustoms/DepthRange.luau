@@ -4,7 +4,7 @@ type ContextType = RoomTypes.ContextType
 
 local module = {}
 
-function module.Check(Context: ContextType, Info)
+function module.Check(Context: ContextType, Info): boolean?
 	local CurrData = Context.CurrData
 	local RoomData = Context.RoomObject.RoomData
 
@@ -17,7 +17,7 @@ function module.Check(Context: ContextType, Info)
 	local Max = Info.Max or math.huge
 
 	--// Depth Calculation
-	local CurrentDepth = 1
+	local CurrentDepth = 2 
 	local CurrentRoomData = CurrData
 
 	while CurrentRoomData.ParentRoom.RoomID ~= nil do

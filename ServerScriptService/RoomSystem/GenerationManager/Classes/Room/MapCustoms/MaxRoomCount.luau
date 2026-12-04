@@ -4,7 +4,7 @@ type ContextType = RoomTypes.ContextType
 
 local module = {}
 
-function module.Check(Context: ContextType, Info)
+function module.Check(Context: ContextType, Info): boolean?
 	local ConnRoom = Context.ConnRoom
 	local RoomObject = Context.RoomObject
 	

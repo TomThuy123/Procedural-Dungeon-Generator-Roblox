@@ -34,7 +34,7 @@ function Assessment:AssessCurrRoom(): Model?
 		local CurrData: RoomData = self.StateStorage.Free[SelectedID]
 
 		--// Assess CurrDoorway
-		local ConnRoom = self:AssessCurrDoorway(CurrData)
+		local ConnRoom: Model? = self:AssessCurrDoorway(CurrData)
 
 		--// Validate CurrDoorway
 		if ConnRoom then
@@ -97,7 +97,7 @@ function Assessment:AssessConnRoom(CurrData: RoomData, CurrDoorway: Model): (Mod
 		local CandidateConnRoom: Model = RoomFolder[self.Map]["ConnectivePlaces"][SelectedName]:Clone()
 
 		--// Assess ConnDoorway
-		local ConnDoorway = self:AssessConnDoorway(CurrData, CurrDoorway, CandidateConnRoom)
+		local ConnDoorway: Model? = self:AssessConnDoorway(CurrData, CurrDoorway, CandidateConnRoom)
 
 		--// Validate ConnDoorway
 		if ConnDoorway then
