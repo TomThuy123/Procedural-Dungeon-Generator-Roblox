@@ -92,15 +92,22 @@ function GenerationSystem:Generate()
 	
 	local RequiredRoomCount = CurrentSession.RequiredRoomCnt
 	
+	--// Time slicing
+	local FrameBudget = 1/240 
+	local FrameStart = os.clock()
+	
+	
 	local Models = self.GenerationPlot.Models
 	
 	while #Models:GetChildren() < RequiredRoomCount do
 		local GeneratedRoom = CurrentSession.Room:GenerateRoom(self.GenerationPlot)
-
-		if GeneratedRoom then
+		
+		if os.clock() - FrameStart > FrameBudget then
 			task.wait()
-			continue
+			FrameStart = os.clock()
 		end
+		
+		if GeneratedRoom then  continue end
 
 		if CurrentSession.GenerationCounter >= CurrentSession.GenerationCap then
 			warn("Generation retry limit reached.")
@@ -112,6 +119,7 @@ function GenerationSystem:Generate()
 		CurrentSession.GenerationCounter += 1
 		self:BuildAttempt()
 		task.wait()
+		FrameStart = os.clock()
 	end
 end
 
@@ -134,7 +142,7 @@ end
 
 --// Generation Attempt
 local System = GenerationSystem.new()
-System:StartSession({Map = "Template", Seed = 1234, SoftBacktrackCap = 10, GenerationCap = 10, RequiredRoomCnt = 4000})
+System:StartSession({Map = "Template", Seed = 1234, SoftBacktrackCap = 10, GenerationCap = 100, RequiredRoomCnt = 4000})
 System:Generate()
 
 

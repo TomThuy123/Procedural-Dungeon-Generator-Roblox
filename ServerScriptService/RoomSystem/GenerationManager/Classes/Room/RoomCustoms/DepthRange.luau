@@ -17,7 +17,7 @@ function module.Check(Context: ContextType, Info): boolean?
 	local Max = Info.Max or math.huge
 
 	--// Depth Calculation
-	local CurrentDepth = 2 
+	local CurrentDepth = 1 
 	local CurrentRoomData = CurrData
 
 	while CurrentRoomData.ParentRoom.RoomID ~= nil do
