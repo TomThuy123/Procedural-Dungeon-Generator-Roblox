@@ -4,6 +4,11 @@ local RP = game:GetService("ReplicatedStorage")
 --// ItemData
 local MapFolder = RP:WaitForChild("Modules").ItemData.Map
 
+--// Types
+local SessionTypes = require(script.CustomTypes)
+
+type SessionData = SessionTypes.SessionData
+
 --// Classes
 local ClassLibrary = script:WaitForChild("Classes")
 
@@ -15,8 +20,7 @@ Session.__index = Session
 
 local Room = require(ClassLibrary:WaitForChild("Room"))
 
-
---// Functions
+--// Class Functions
 function GenerationSystem.new()
 	local self = setmetatable({}, GenerationSystem)
 	self.Session = Session.new()
@@ -25,86 +29,112 @@ function GenerationSystem.new()
 	return self
 end
 
-function Session.new()
-	local self = setmetatable({}, Session)
-	
-	self.Ongoing = false
-	self.CurrentMap = ""
-	self.Config = nil
-	self.Room = {}
-	
-	return self
+function Session.new(Data, MapName, Config)
+	if not Data then
+		return setmetatable({ Ongoing = false }, Session)
+	end
+
+	return setmetatable({
+		Ongoing = true,
+		CurrentMap = MapName,
+		Config = Config,
+		OriginalSeed = Data.Seed,
+		SeedRNG = Random.new(Data.Seed),
+		GenerationCap = Data.GenerationCap,
+		GenerationCounter = 0,
+		SoftBacktrackCap = Data.SoftBacktrackCap,
+		RequiredRoomCnt = Data.RequiredRoomCnt,
+	}, Session)
 end
 
-function GenerationSystem:StartSession(Data)
-	local CurrentSession = self.Session
-	
-	------- || Validation || -------
-	if CurrentSession.Ongoing then return end
-	if typeof(Data) ~= "table" then return end
-	if typeof(Data.Map) ~= "string" then return end
-	if typeof(Data.Seed) ~="number" then return end
-	------- || Validation || -------
-	
-	
-	--// Initialize Map
-	local MapName: string = Data.Map
-	if not MapFolder:FindFirstChild(Data.Map) then MapName = "Template" end
-	
-	local Config = require(MapFolder[MapName])
-	
-	--// Initialize CurrentSession
-	CurrentSession.Room = Room.new(Data.Seed)
-	CurrentSession.Room:InitDoorwayData(MapName)
-	
-	local StartRoom: Model = CurrentSession.Room:GenerateStartRoom(MapName, self.GenerationPlot)
-	
-	CurrentSession.Config = Config
-	CurrentSession.CurrentMap = MapName
-	CurrentSession.Ongoing = true
-	
-end
+--// Session Functions
 
 function GenerationSystem:EndSession()
-	local CurrentSession = self.Session
-	
-	if not CurrentSession.Ongoing then return end
-	CurrentSession.Ongoing = false
-	CurrentSession.CurrentMap = ""
-	CurrentSession.Config = nil
-	CurrentSession.Room = {}
-	
-	for i,v in pairs(self.GenerationPlot.Models:GetChildren()) do
-		v:Destroy()
-	end
+	if not self.Session.Ongoing then return end
+
+	self.Session.Ongoing = false
+	self.Session = Session.new()
+
+	self:ClearModels()
 end
 
-local System = GenerationSystem.new()
+function GenerationSystem:StartSession(Data: SessionData)
+	-----------|| Validation ||-----------
+	if self.Session.Ongoing then return end
+	if typeof(Data) ~= "table" then return end
+	if typeof(Data.Map) ~= "string" then return end
+	if typeof(Data.Seed) ~= "number" then return end
+	if typeof(Data.SoftBacktrackCap) ~= "number" then return end
+	if typeof(Data.GenerationCap) ~= "number" then return end
+	if typeof(Data.RequiredRoomCnt) ~= "number" then return end
+	-----------|| Validation ||-----------
+	
+	--// Establishing Map
+	local MapName: string = Data.Map
+	if not MapFolder:FindFirstChild(MapName) then MapName = "Template" end
 
-function GenerationSystem:Generate(Data)
+	local Config = require(MapFolder[MapName])
+	local CurrentSession = Session.new(Data, MapName, Config)
+	self.Session = CurrentSession
+	
+	--// Establishing Room
+	self:BuildAttempt()
+end
+
+--// Generation Functions
+function GenerationSystem:Generate()
 	local CurrentSession = self.Session
 	
 	------- || Validation || -------
 	if not CurrentSession.Ongoing then return end
-	if typeof(Data) ~= "table" then return end
-	if not Data.RequiredRoomCnt then return end
-	if typeof(Data.RequiredRoomCnt) ~= "number" then return end
 	------- || Validation || -------
 	
-	local RequiredRoomCount = Data.RequiredRoomCnt
+	local RequiredRoomCount = CurrentSession.RequiredRoomCnt
 	
-	while CurrentSession.Room.NextRoomID - 1 < RequiredRoomCount do
-		local GeneratedRoom = CurrentSession.Room:GenerateRoom(CurrentSession.CurrentMap,self.GenerationPlot)
+	local Models = self.GenerationPlot.Models
+	
+	while #Models:GetChildren() < RequiredRoomCount do
+		local GeneratedRoom = CurrentSession.Room:GenerateRoom(self.GenerationPlot)
 
-		if not GeneratedRoom then warn("Unable to generate more room") break end
+		if GeneratedRoom then
+			task.wait()
+			continue
+		end
+
+		if CurrentSession.GenerationCounter >= CurrentSession.GenerationCap then
+			warn("Generation retry limit reached.")
+			self:EndSession()
+			return
+		end
+
+		warn("Seed failed, attempting a new seed.")
+		CurrentSession.GenerationCounter += 1
+		self:BuildAttempt()
 		task.wait()
 	end
 end
 
+--// Helper Functions
+function GenerationSystem:ClearModels()
+	for _, Model in self.GenerationPlot.Models:GetChildren() do
+		Model:Destroy()
+	end
+end
+
+function GenerationSystem:BuildAttempt()
+	local CurrentSession = self.Session
+
+	self:ClearModels()
+	CurrentSession.Room = Room.new(CurrentSession)
+	CurrentSession.Room:InitDoorwayData()
+	CurrentSession.Room:GenerateStartRoom(self.GenerationPlot)
+end
+
 
 --// Generation Attempt
-System:StartSession({Map = "Template", Seed = 1234})
-System:Generate({RequiredRoomCnt = 2000})
+local System = GenerationSystem.new()
+System:StartSession({Map = "Template", Seed = 1234, SoftBacktrackCap = 10, GenerationCap = 10, RequiredRoomCnt = 4000})
+System:Generate()
 
 
 
