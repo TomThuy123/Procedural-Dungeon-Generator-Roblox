@@ -93,13 +93,10 @@ function GenerationSystem:Generate()
 	local RequiredRoomCount = CurrentSession.RequiredRoomCnt
 	
 	--// Time slicing
-	local FrameBudget = 1/240 
+	local FrameBudget = 1/120 
 	local FrameStart = os.clock()
 	
-	
-	local Models = self.GenerationPlot.Models
-	
-	while #Models:GetChildren() < RequiredRoomCount do
+	while CurrentSession.Room.TotalRoomCount < RequiredRoomCount do
 		local GeneratedRoom = CurrentSession.Room:GenerateRoom(self.GenerationPlot)
 		
 		if os.clock() - FrameStart > FrameBudget then
@@ -142,7 +139,7 @@ end
 
 --// Generation Attempt
 local System = GenerationSystem.new()
-System:StartSession({Map = "Template", Seed = 1234, SoftBacktrackCap = 10, GenerationCap = 100, RequiredRoomCnt = 4000})
+System:StartSession({Map = "Template", Seed = 1234, SoftBacktrackCap = 10, GenerationCap = 100, RequiredRoomCnt = 10})
 System:Generate()
 
 

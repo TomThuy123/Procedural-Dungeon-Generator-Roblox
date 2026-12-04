@@ -1,8 +1,9 @@
 --// Services
 local RP = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 --// ItemData
-local RoomFolder = RP:WaitForChild("Models").RoomModels
+local RoomFolder = ServerStorage:WaitForChild("Models").RoomModels
 
 --// Class
 local Room = {}
@@ -36,7 +37,8 @@ function Room.new(CurrentSession)
 		SoftBacktrackCounter = 0,
 		RNG = Random.new(CurrentSession.SeedRNG:NextInteger(1,2147483467)),
 		Config = CurrentSession.Config, 
-		Map = CurrentSession.CurrentMap, 
+		Map = CurrentSession.CurrentMap,
+		TotalRoomCount = 0;
 		RoomCount = {}, 
 		NextRoomID = 1,	
 	}, Room)

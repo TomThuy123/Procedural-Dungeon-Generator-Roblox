@@ -105,6 +105,7 @@ function Registry:RegisterRoomData(Data: RoomData)
 	self.RoomData[RoomID] = Data
 	self.RoomCount[RoomType] = (self.RoomCount[RoomType] or 0) + 1
 	self.NextRoomID += 1
+	self.TotalRoomCount +=1
 	self:UpdateRoomState(Data)
 end
 

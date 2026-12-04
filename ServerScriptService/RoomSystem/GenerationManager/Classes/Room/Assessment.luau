@@ -1,8 +1,9 @@
 --// Services
 local RP = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 --// ItemData
-local RoomFolder = RP:WaitForChild("Models").RoomModels
+local RoomFolder = ServerStorage:WaitForChild("Models").RoomModels
 
 --// Modules
 local Placement = require(script.Parent.Placement)
@@ -26,7 +27,7 @@ function Assessment:AssessCurrRoom(): Model?
 		table.insert(FreeRoomIDs, RoomID)
 	end
 	table.sort(FreeRoomIDs)
-
+	
 	while #FreeRoomIDs > 0 do
 		--// Seeded Selection
 		local RandomIndex: number = self.RNG:NextInteger(1, #FreeRoomIDs)
@@ -94,17 +95,17 @@ function Assessment:AssessConnRoom(CurrData: RoomData, CurrDoorway: Model): (Mod
 		--// Seeded Selection
 		local RandomIndex: number = self.RNG:NextInteger(1, #ConnRoomNames)
 		local SelectedName: string = ConnRoomNames[RandomIndex]
-		local CandidateConnRoom: Model = RoomFolder[self.Map]["ConnectivePlaces"][SelectedName]:Clone()
+		local CandidateConnRoom: Model = RoomFolder[self.Map]["ConnectivePlaces"][SelectedName]
 
 		--// Assess ConnDoorway
 		local ConnDoorway: Model? = self:AssessConnDoorway(CurrData, CurrDoorway, CandidateConnRoom)
 
 		--// Validate ConnDoorway
 		if ConnDoorway then
-			return CandidateConnRoom, ConnDoorway
+			local ConnRoom: Model = CandidateConnRoom:Clone()
+			return ConnRoom, ConnRoom.Doorway[ConnDoorway.Name]
 		end
 
-		CandidateConnRoom:Destroy()
 		table.remove(ConnRoomNames, RandomIndex)
 	end
 

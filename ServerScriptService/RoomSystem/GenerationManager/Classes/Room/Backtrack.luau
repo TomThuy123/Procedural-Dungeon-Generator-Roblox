@@ -10,7 +10,6 @@ function Backtrack:Backtrack(): Model?
 	while self.SoftBacktrackCounter < self.SoftBacktrackCap do
 		if not self:DeleteRoom() then return nil end
 		self.SoftBacktrackCounter += 1
-
 		--// Generate New Room
 		local ConnRoom: Model? = self:AssessCurrRoom()
 
@@ -70,6 +69,7 @@ function Backtrack:DeleteRoom(): Model?
 	LeafData.Connections[LeafDoorwayName] = nil
 	
 	HardDeadEnd[LeafID] = nil
+	self.TotalRoomCount -= 1
 	self.RoomData[LeafID] = nil
 	self.RoomCount[LeafData.RoomType] -= 1
 	table.insert(ParentData.FreeDoorway, ParentDoorwayName)

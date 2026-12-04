@@ -7,19 +7,11 @@ local Map = {
 			DepthRange = { Min = 20 }
 		};
 		RoomA5 = {
-			DepthRange = { Max = 19 }
+			DepthRange = {  }
 		};
 		
 	};
 	MapWithCustom = {
-		ElevationRange = {
-			Min = -50;
-			Max = 50;
-		};
-		HorizontalRange = {
-			Min = -5000;
-			Max = 5000;
-		};
 	};
 	
 }
