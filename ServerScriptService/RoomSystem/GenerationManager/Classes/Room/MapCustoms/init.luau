@@ -12,7 +12,7 @@ local function Warner(CustomName: string, Message: string)
 	warn(`MapCustoms: "{CustomName}" {Message}, skipping`)
 end
 
-function MapCustoms.CheckCustom(Context: ContextType): boolean?
+function MapCustoms.CheckCustom(Context: ContextType): boolean
 	local Config = Context.Config
 
 	if not Config.MapWithCustom then return true end

@@ -12,7 +12,7 @@ local function Warner(CustomName: string, Message: string)
 	warn(`RoomCustoms: "{CustomName}" {Message}, skipping`)
 end
 
-function RoomCustoms.CheckCustom(Context: ContextType): boolean?
+function RoomCustoms.CheckCustom(Context: ContextType): boolean
 	local SelectedRoom = Context.ConnRoom
 	local Config = Context.Config
 

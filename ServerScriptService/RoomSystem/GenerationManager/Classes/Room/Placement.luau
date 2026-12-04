@@ -9,6 +9,12 @@ if not PhysicsService:IsCollisionGroupRegistered(BoundaryGroup) then
 end
 PhysicsService:CollisionGroupSetCollidable(BoundaryGroup, "Default", false)
 
+--// Collision Query Params
+local BoundaryParams = OverlapParams.new()
+BoundaryParams.CollisionGroup = BoundaryGroup
+BoundaryParams.RespectCanCollide = false
+BoundaryParams.MaxParts = 1
+
 local Placement = {}
 
 --// Room Functions
@@ -23,17 +29,11 @@ function Placement.AlignRoom(CurrDoorway: Model, ConnRoom: Model, ConnDoorway: M
 end
 
 function Placement.CheckCollision(RoomModel: Model): boolean
-	local Params = OverlapParams.new()
-	Params.CollisionGroup = BoundaryGroup
-	Params.ExcludeInstances = {RoomModel}
-	Params.RespectCanCollide = false
-	Params.MaxParts = 1
-
 	for _, Boundary: BasePart in RoomModel.BoundaryBoxes:GetChildren() do
 		local Results = workspace:GetPartBoundsInBox(
 			Boundary.CFrame,
 			Boundary.Size - Vector3.new(0.02, 0.02, 0.02),
-			Params
+			BoundaryParams
 		)
 
 		if #Results > 0 then return true end
@@ -60,8 +60,8 @@ function Placement.CheckDirectionCompatibility(CurrDoorway: Model, ConnDoorway: 
 	assert(ConnDoorway:IsA("Model"), "Expected a doorway Model")
 
 	--// Direction Validation
-	local CurrCompatibleDirections = CurrDoorway:GetAttribute("CompatibleDirections")
-	local ConnDirectionType = ConnDoorway:GetAttribute("DirectionType")
+	local CurrCompatibleDirections: string = CurrDoorway:GetAttribute("CompatibleDirections")
+	local ConnDirectionType: string = ConnDoorway:GetAttribute("DirectionType")
 	if CurrCompatibleDirections == "Any" or CurrCompatibleDirections == "" then return true end
 	local CurrCompatibleList = Placement.SplitCompatibleDirections(CurrCompatibleDirections)
 	if CurrCompatibleList[ConnDirectionType] then return true end

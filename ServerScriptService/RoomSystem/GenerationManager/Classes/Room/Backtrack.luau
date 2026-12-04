@@ -10,9 +10,8 @@ function Backtrack:Backtrack(): Model?
 	while self.SoftBacktrackCounter < self.SoftBacktrackCap do
 		if not self:DeleteRoom() then return nil end
 		self.SoftBacktrackCounter += 1
-
 		--// Generate New Room
-		local ConnRoom = self:AssessCurrRoom()
+		local ConnRoom: Model? = self:AssessCurrRoom()
 
 		if ConnRoom then return ConnRoom end
 	end
@@ -32,8 +31,8 @@ function Backtrack:DeleteRoom(): Model?
 	
 	--// Seeded Selection List
 	local HardRoomIDs = {}
-	for RoomID in pairs(HardDeadEnd) do
-		if not HardDeadEnd[RoomID].ParentRoom.RoomID then continue end
+	for RoomID, Data in pairs(HardDeadEnd) do
+		if not Data.ParentRoom.RoomID then continue end
 		table.insert(HardRoomIDs, RoomID)
 	end
 	table.sort(HardRoomIDs)
@@ -70,6 +69,7 @@ function Backtrack:DeleteRoom(): Model?
 	LeafData.Connections[LeafDoorwayName] = nil
 	
 	HardDeadEnd[LeafID] = nil
+	self.TotalRoomCount -= 1
 	self.RoomData[LeafID] = nil
 	self.RoomCount[LeafData.RoomType] -= 1
 	table.insert(ParentData.FreeDoorway, ParentDoorwayName)

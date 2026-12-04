@@ -6,5 +6,6 @@ export type SessionData = {
 	RequiredRoomCnt: number
 }
 
+export type MapConfig = {[string]: any}
 
 return {}

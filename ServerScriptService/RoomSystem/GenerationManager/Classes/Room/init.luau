@@ -1,8 +1,9 @@
 --// Services
 local RP = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 --// ItemData
-local RoomFolder = RP:WaitForChild("Models").RoomModels
+local RoomFolder = ServerStorage:WaitForChild("Models").RoomModels
 
 --// Class
 local Room = {}
@@ -22,28 +23,29 @@ type RoomData = RoomTypes.RoomData
 --// Class Main Functions
 
 function Room.new(CurrentSession)
-	local self = setmetatable({}, Room)
-
-	self.RoomData = {} :: {[number]: RoomData}
-	self.StateStorage = {
-		Free = {} :: {[number]: RoomData};
-		SoftDeadEnd = {} :: {[number]: RoomData};
-		HardDeadEnd = {} :: {[number]: RoomData};
-	} 
-	self.DoorwayDatabase = {}
-	self.SoftBacktrackCap = CurrentSession.SoftBacktrackCap
-	self.SoftBacktrackCounter = 0
-	self.RNG = Random.new(CurrentSession.SeedRNG:NextInteger(1,2147483467))
-	self.Config = CurrentSession.Config
-	self.Map = CurrentSession.CurrentMap
-	self.RoomCount = {}
-	self.NextRoomID = 1
+	assert(CurrentSession, "Room.new requires a session")
 	
-	return self
+	return setmetatable({
+		RoomData = {};
+		StateStorage = {
+			Free = {};
+			SoftDeadEnd = {}; 
+			HardDeadEnd = {};
+		}, 
+		DoorwayDatabase = {},
+		SoftBacktrackCap = CurrentSession.SoftBacktrackCap, 
+		SoftBacktrackCounter = 0,
+		RNG = Random.new(CurrentSession.SeedRNG:NextInteger(1,2147483467)),
+		Config = CurrentSession.Config, 
+		Map = CurrentSession.CurrentMap,
+		TotalRoomCount = 0;
+		RoomCount = {}, 
+		NextRoomID = 1,	
+	}, Room)
 end
 
 function Room:InitDoorwayData()
-	local Map = self.Map
+	local Map: string = self.Map
 	local ConnectivePlaces: Folder = RoomFolder[Map]:WaitForChild("ConnectivePlaces")
 	
 	self.DoorwayDatabase = {}
@@ -55,7 +57,7 @@ function Room:InitDoorwayData()
 			self:ApplyDoorwayDefault(Door)
 			
 			--// Assign Doorway types to database
-			local DoorType = Door:GetAttribute("Type")
+			local DoorType: string = Door:GetAttribute("Type")
 			if not Database[DoorType] then Database[DoorType] = {} end
 			if not Database[DoorType][RoomModel.Name] then Database[DoorType][RoomModel.Name] = {} end
 
@@ -67,7 +69,7 @@ end
 --// Generation Functions
 
 function Room:GenerateStartRoom(GenerationPlot: Folder): Model
-	local Map = self.Map
+	local Map: string = self.Map
 	local StartingPlaces: Folder = RoomFolder[Map]:WaitForChild("StartingPlaces")
 
 	--// Room Info
@@ -83,15 +85,15 @@ function Room:GenerateStartRoom(GenerationPlot: Folder): Model
 	RoomModel:PivotTo(GenerationPlot.StartPoint.CFrame)
 	
 	--// Initialize and registering room data
-	local Data = self:CreateRoomData(RoomModel, self.NextRoomID, nil)
+	local Data: RoomData = self:CreateRoomData(RoomModel, self.NextRoomID, nil)
 	self:RegisterRoomData(Data)
 
 	return RoomModel
 end
 
 function Room:GenerateRoom(GenerationPlot: Folder): Model?
-	local Models = GenerationPlot.Models
-	local GeneratedRoom = self:AssessCurrRoom()
+	local Models: Folder = GenerationPlot.Models
+	local GeneratedRoom: Model? = self:AssessCurrRoom()
 	
 	if not GeneratedRoom then 
 		GeneratedRoom = self:Backtrack()
