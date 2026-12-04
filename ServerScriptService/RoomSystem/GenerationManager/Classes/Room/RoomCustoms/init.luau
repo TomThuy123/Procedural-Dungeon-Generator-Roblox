@@ -1,31 +1,43 @@
---// Services
-local RP = game:GetService("ReplicatedStorage")
-
---// ItemData
-local MapFolder = RP:WaitForChild("Modules").ItemData.Map
-
+--// Types
+local RoomTypes = require(script.Parent.CustomTypes)
+type ContextType = RoomTypes.ContextType
 
 local RoomCustoms = {}
 
-function RoomCustoms.CheckCustom(Context): boolean?
-	local CurrData = Context.CurrData
-	local ConnDoorway = Context.ConnDoorway
-	local ConnRoom = Context.ConnRoom
-	local Map = Context.Map	
+local Warned = {}
+
+local function Warner(CustomName: string, Message: string)
+	if Warned[CustomName] then return end
+	Warned[CustomName] = true
+	warn(`RoomCustoms: "{CustomName}" {Message}, skipping`)
+end
+
+function RoomCustoms.CheckCustom(Context: ContextType): boolean?
+	local SelectedRoom = Context.ConnRoom
 	local Config = Context.Config
-	
+
 	if not Config.RoomWithCustom then return true end
-	if not Config.RoomWithCustom[Context.ConnRoom.Name] then return true end
-	
-	for CustomName, Info in Config.RoomWithCustom[ConnRoom.Name] do
-		if not script:FindFirstChild(CustomName) then continue end
+	if not Config.RoomWithCustom[SelectedRoom.Name] then return true end
+
+	for CustomName, Info in Config.RoomWithCustom[SelectedRoom.Name] do
+		if not script:FindFirstChild(CustomName) then
+			Warner(CustomName, "does not exist")
+			continue
+		end
 		
+		--// Calling custom check
 		local CustomChecker = require(script[CustomName])
-		local Result = CustomChecker.Check(Context, Info)
-		
-		if Result == false then return false end
+		local Success, Result = pcall(CustomChecker.Check, Context, Info)
+
+		if not Success then
+			Warner(CustomName, `errored ({Result})`)
+		elseif Result == nil then
+			Warner(CustomName, "has invalid settings")
+		elseif Result == false then
+			return false
+		end
 	end
-	
+
 	return true
 end
 

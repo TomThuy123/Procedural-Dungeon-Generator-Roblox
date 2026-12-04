@@ -11,6 +11,15 @@ type ParentRoomLink = {
 	DoorwayIdParent: string?,
 }
 
+export type ContextType = {
+	CurrData: RoomData,
+	ConnDoorway: Model,
+	ConnRoom: Model,
+	Map: string,
+	Config: {[string]: any},
+	RoomObject: any,
+}
+
 export type RoomData = {
 	RoomType: string,
 	RoomID: number,

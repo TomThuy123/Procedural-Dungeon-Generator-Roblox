@@ -13,14 +13,14 @@ local MapCustoms = require(script.Parent.MapCustoms)
 local RoomTypes = require(script.Parent.CustomTypes)
 
 type RoomData = RoomTypes.RoomData
-type RoomState = RoomTypes.RoomState
+type ContextType = RoomTypes.ContextType
 
 local Assessment = {}
 
 --// Assessment Functions
 
 function Assessment:AssessCurrRoom(): Model?
-	--// Room and Door Info
+	--// Building sorted array for seeded selection 
 	local FreeRoomIDs = {}
 	for RoomID in pairs(self.StateStorage.Free) do
 		table.insert(FreeRoomIDs, RoomID)
@@ -49,7 +49,7 @@ end
 function Assessment:AssessCurrDoorway(CurrData: RoomData): Model?	
 	--// Room and Door Info
 	local ConnRoom: Model?, ConnDoorway: Model?
-	local CurrFreeDoorwayIDs = CurrData.FreeDoorway
+	local CurrFreeDoorwayIDs = CurrData.FreeDoorway --// Its actually the Data's actual table, intentionally changed yes.
 	table.sort(CurrFreeDoorwayIDs)
 
 	while #CurrFreeDoorwayIDs > 0  do
@@ -67,8 +67,8 @@ function Assessment:AssessCurrDoorway(CurrData: RoomData): Model?
 			continue
 		end
 
-		--// Register Curr/Conn Rooms
-		self:RegisterRoom(CurrData, CurrDoorway, ConnRoom, ConnDoorway)	
+		--// Connect and Register Curr/Conn Rooms
+		self:ConnectRoom(CurrData, CurrDoorway, ConnRoom, ConnDoorway)	
 		break
 	end
 
@@ -82,18 +82,19 @@ function Assessment:AssessConnRoom(CurrData: RoomData, CurrDoorway: Model): (Mod
 	local CurrDoorType: string = CurrDoorway:GetAttribute("Type")
 	local CompatibleRooms = self.DoorwayDatabase[CurrDoorType]
 	if not CompatibleRooms then return nil, nil end
-
-	local ConnRoomIDs = {}
+	
+	--// Building sorted array for seeded selection 
+	local ConnRoomNames = {}
 	for RoomType in pairs(CompatibleRooms) do
-		table.insert(ConnRoomIDs, RoomType)
+		table.insert(ConnRoomNames, RoomType)
 	end
-	table.sort(ConnRoomIDs)
+	table.sort(ConnRoomNames)
 
-	while #ConnRoomIDs > 0 do
+	while #ConnRoomNames > 0 do
 		--// Seeded Selection
-		local RandomIndex: number = self.RNG:NextInteger(1, #ConnRoomIDs)
-		local SelectedID: string = ConnRoomIDs[RandomIndex]
-		local CandidateConnRoom: Model = RoomFolder[self.Map]["ConnectivePlaces"][SelectedID]:Clone()
+		local RandomIndex: number = self.RNG:NextInteger(1, #ConnRoomNames)
+		local SelectedName: string = ConnRoomNames[RandomIndex]
+		local CandidateConnRoom: Model = RoomFolder[self.Map]["ConnectivePlaces"][SelectedName]:Clone()
 
 		--// Assess ConnDoorway
 		local ConnDoorway = self:AssessConnDoorway(CurrData, CurrDoorway, CandidateConnRoom)
@@ -104,7 +105,7 @@ function Assessment:AssessConnRoom(CurrData: RoomData, CurrDoorway: Model): (Mod
 		end
 
 		CandidateConnRoom:Destroy()
-		table.remove(ConnRoomIDs, RandomIndex)
+		table.remove(ConnRoomNames, RandomIndex)
 	end
 
 	return nil, nil
@@ -126,15 +127,15 @@ function Assessment:AssessConnDoorway(CurrData: RoomData, CurrDoorway: Model, Co
 		local ConnDoorway: Model = ConnRoom.Doorway[SelectedID]
 
 		--// Direction Compatibility Check
-		local CurrToConnCheck = self:CheckDirectionCompatibility(CurrDoorway, ConnDoorway)
-		local ConnToCurrCheck = self:CheckDirectionCompatibility(ConnDoorway, CurrDoorway)
+		local CurrToConnCheck = Placement.CheckDirectionCompatibility(CurrDoorway, ConnDoorway)
+		local ConnToCurrCheck = Placement.CheckDirectionCompatibility(ConnDoorway, CurrDoorway)
 		if not CurrToConnCheck or not ConnToCurrCheck then continue end
 		
 		--// New Room Positioning
 		Placement.AlignRoom(CurrDoorway, ConnRoom, ConnDoorway)
 		
 		--// Additional Checks
-		local Context = {
+		local Context: ContextType = {
 			CurrData = CurrData,
 			ConnDoorway = ConnDoorway,
 			ConnRoom = ConnRoom,

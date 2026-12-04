@@ -2,15 +2,28 @@
 local RoomTypes = require(script.Parent.CustomTypes)
 
 type RoomData = RoomTypes.RoomData
-type RoomState = RoomTypes.RoomState
 
 local Backtrack = {}
+
+function Backtrack:Backtrack(): Model?
+	--// Backtrack loop
+	while self.SoftBacktrackCounter < self.SoftBacktrackCap do
+		if not self:DeleteRoom() then return nil end
+		self.SoftBacktrackCounter += 1
+
+		--// Generate New Room
+		local ConnRoom = self:AssessCurrRoom()
+
+		if ConnRoom then return ConnRoom end
+	end
+
+	return nil
+end
 
 function Backtrack:DeleteRoom(): Model?
 	--// State Storage
 	local StateStorage = self.StateStorage
 	local Free : {[number]: RoomData} = StateStorage.Free
-	local SoftDeadEnd : {[number]: RoomData} = StateStorage.SoftDeadEnd
 	local HardDeadEnd : {[number]: RoomData} = StateStorage.HardDeadEnd
 	
 	--// Validation

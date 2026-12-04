@@ -48,7 +48,7 @@ function Registry:UpdateRoomState(Data: RoomData)
 	self:SetRoomState(Data, "HardDeadEnd")
 end
 
-function Registry:RegisterRoom(ParentData: RoomData, CurrDoorway: Model, ConnRoom: Model, ConnDoor: Model)
+function Registry:ConnectRoom(ParentData: RoomData, CurrDoorway: Model, ConnRoom: Model, ConnDoor: Model)
 	local ConnData = self:CreateRoomData(ConnRoom, self.NextRoomID, ConnDoor)
 	
 	--// Establish Parent
@@ -73,25 +73,16 @@ function Registry:RegisterRoom(ParentData: RoomData, CurrDoorway: Model, ConnRoo
 	ParentData.Neighbours[ConnData.RoomID] = true
 	ConnData.Neighbours[ParentData.RoomID] = true
 	
-	--// Register Room Data
-	ConnRoom.Name = tostring(ConnData.RoomID)
-	if #ConnData.FreeDoorway == 0 then
-		ConnData.State = "HardDeadEnd"
-	end
-	
 	--// Establish Doorway States
 	CurrDoorway:SetAttribute("Connected", true)
 	ConnDoor:SetAttribute("Connected", true)
 	ConnDoor:SetAttribute("State", "Entrance")
 	
-	self.RoomData[ConnData.RoomID] = ConnData
-	local RoomType = ConnData.RoomType
-	self.RoomCount[RoomType] = (self.RoomCount[RoomType] or 0) + 1
-	self.StateStorage[ConnData.State][ConnData.RoomID] = ConnData
-	self.NextRoomID += 1
+	--// Register Room Data
+	self:RegisterRoomData(ConnData)
 end
 
-function Registry:CreateRoomData(RoomModel: Model, RoomID: number, Entrance: Model?)
+function Registry:CreateRoomData(RoomModel: Model, RoomID: number, Entrance: Model?): RoomData
 	local Data: RoomData = {
 		RoomType = RoomModel.Name;
 		RoomID = RoomID;
@@ -105,13 +96,23 @@ function Registry:CreateRoomData(RoomModel: Model, RoomID: number, Entrance: Mod
 
 	for _, Doorway in RoomModel.Doorway:GetChildren() do
 		self:ApplyDoorwayDefault(Doorway)
-		Data.Connections[Doorway.Name] = {}
 		if Doorway ~= Entrance then
 			table.insert(Data.FreeDoorway, Doorway.Name)
 		end
 	end
 
 	return Data
+end
+
+function Registry:RegisterRoomData(Data: RoomData)
+	local RoomID = Data.RoomID
+	local RoomType = Data.RoomType
+
+	Data.Model.Name = tostring(RoomID)
+	self.RoomData[RoomID] = Data
+	self.RoomCount[RoomType] = (self.RoomCount[RoomType] or 0) + 1
+	self.NextRoomID += 1
+	self:UpdateRoomState(Data)
 end
 
 --// Door Data Functions
@@ -123,30 +124,6 @@ function Registry:ApplyDoorwayDefault(Doorway: Model)
 			Doorway:SetAttribute(Attribute, Value)
 		end
 	end
-end
-
-function Registry:SplitCompatibleDirections(CompatibleDirection: string): {[string]: boolean}
-	local Directions = {}
-	for _, Direction in string.split(CompatibleDirection, ",") do
-		if Direction ~= "" then
-			Directions[Direction] = true
-		end
-	end
-	return Directions
-end
-
-function Registry:CheckDirectionCompatibility(CurrDoorway: Model, ConnDoorway: Model): boolean
-	--// Type Validation
-	assert(CurrDoorway:IsA("Model"), "Expected a doorway Model")
-	assert(ConnDoorway:IsA("Model"), "Expected a doorway Model")
-	
-	--// Direction Validation
-	local CurrCompatibleDirections = CurrDoorway:GetAttribute("CompatibleDirections")
-	local ConnDirectionType = ConnDoorway:GetAttribute("DirectionType")
-	if CurrCompatibleDirections == "Any" or CurrCompatibleDirections == "" then return true end
-	local CurrCompatibleList = self:SplitCompatibleDirections(CurrCompatibleDirections)
-	if CurrCompatibleList[ConnDirectionType] then return true end
-	return false
 end
 
 return Registry

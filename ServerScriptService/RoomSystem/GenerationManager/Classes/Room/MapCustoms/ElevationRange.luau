@@ -1,10 +1,11 @@
+--// Types
+local RoomTypes = require(script.Parent.Parent.CustomTypes)
+type ContextType = RoomTypes.ContextType
+
 local module = {}
 
-function module.Check(Context, Info)
-	local CurrData = Context.CurrData
-	local ConnDoorway = Context.ConnDoorway
+function module.Check(Context: ContextType, Info)
 	local ConnRoom = Context.ConnRoom
-	local Map = Context.Map
 	local RoomObject = Context.RoomObject
 	
 	if typeof(Info) ~= "table" then return nil end

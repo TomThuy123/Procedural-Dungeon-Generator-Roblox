@@ -18,7 +18,6 @@ local Backtrack = require(script.Backtrack)
 local RoomTypes = require(script.CustomTypes)
 
 type RoomData = RoomTypes.RoomData
-type RoomState = RoomTypes.RoomState
 
 --// Class Main Functions
 
@@ -67,12 +66,13 @@ end
 
 --// Generation Functions
 
-function Room:GenerateStartRoom(GenerationPlot: Folder): Model?
+function Room:GenerateStartRoom(GenerationPlot: Folder): Model
 	local Map = self.Map
 	local StartingPlaces: Folder = RoomFolder[Map]:WaitForChild("StartingPlaces")
 
 	--// Room Info
 	local StartingRooms = StartingPlaces:GetChildren()
+	assert(#StartingRooms > 0, `Map "{Map}" has no starting rooms`)
 	table.sort(StartingRooms, function(A, B) return A.Name < B.Name end)
 	
 	--// Seeded Selection
@@ -82,15 +82,9 @@ function Room:GenerateStartRoom(GenerationPlot: Folder): Model?
 
 	RoomModel:PivotTo(GenerationPlot.StartPoint.CFrame)
 	
-	--// Initialize Doorway Dictionary
+	--// Initialize and registering room data
 	local Data = self:CreateRoomData(RoomModel, self.NextRoomID, nil)
-
-	--// Register Room Data
-	self.RoomCount[RoomModel.Name] = (self.RoomCount[RoomModel.Name] or 0) + 1
-	RoomModel.Name = tostring(Data.RoomID)
-	self.RoomData[self.NextRoomID] = Data
-	self.StateStorage.Free[self.NextRoomID] = Data
-	self.NextRoomID += 1
+	self:RegisterRoomData(Data)
 
 	return RoomModel
 end
@@ -100,7 +94,6 @@ function Room:GenerateRoom(GenerationPlot: Folder): Model?
 	local GeneratedRoom = self:AssessCurrRoom()
 	
 	if not GeneratedRoom then 
-		warn("Hard Dead End reached, attempting backtrack")
 		GeneratedRoom = self:Backtrack()
 		if not GeneratedRoom then 
 			warn("Can't backtrack, ending soft generation")
@@ -115,21 +108,7 @@ end
 
 --// Backtrack Functions
 
-function Room:Backtrack(): Model?
-	--// Backtrack loop
-	while self.SoftBacktrackCounter < self.SoftBacktrackCap do
-		if not self:DeleteRoom() then return nil end
-		self.SoftBacktrackCounter += 1
-		
-		--// Generate New Room
-		local ConnRoom = self:AssessCurrRoom()
-		
-		if ConnRoom then return ConnRoom end
-	end
-	
-	return nil
-end
-
+Room.Backtrack = Backtrack.Backtrack
 Room.DeleteRoom = Backtrack.DeleteRoom
 
 --// Candidate Assessment Functions
@@ -139,14 +118,13 @@ Room.AssessCurrDoorway = Assessment.AssessCurrDoorway
 Room.AssessConnRoom = Assessment.AssessConnRoom
 Room.AssessConnDoorway = Assessment.AssessConnDoorway
 
---// Helper Functions
+--// Registry Functions
 
 Room.SetRoomState = Registry.SetRoomState
 Room.UpdateRoomState = Registry.UpdateRoomState
-Room.RegisterRoom = Registry.RegisterRoom
+Room.ConnectRoom = Registry.ConnectRoom
 Room.CreateRoomData = Registry.CreateRoomData
+Room.RegisterRoomData = Registry.RegisterRoomData
 Room.ApplyDoorwayDefault = Registry.ApplyDoorwayDefault
-Room.SplitCompatibleDirections = Registry.SplitCompatibleDirections
-Room.CheckDirectionCompatibility = Registry.CheckDirectionCompatibility
 
 return Room

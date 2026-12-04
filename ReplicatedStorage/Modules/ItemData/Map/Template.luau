@@ -12,16 +12,13 @@ local Map = {
 		
 	};
 	MapWithCustom = {
-		MaxRoomCount = {
-			RoomA7 = 30;
-		};
 		ElevationRange = {
 			Min = -50;
 			Max = 50;
 		};
 		HorizontalRange = {
-			Min = -50;
-			Max = 50;
+			Min = -5000;
+			Max = 5000;
 		};
 	};
 	
