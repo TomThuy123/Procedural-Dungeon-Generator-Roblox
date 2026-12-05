@@ -20,6 +20,9 @@ local RoomTypes = require(script.CustomTypes)
 
 type RoomData = RoomTypes.RoomData
 
+--// Variables
+local MapCache = {}
+
 --// Class Main Functions
 
 function Room.new(CurrentSession)
@@ -38,6 +41,7 @@ function Room.new(CurrentSession)
 		RNG = Random.new(CurrentSession.SeedRNG:NextInteger(1,2147483467)),
 		Config = CurrentSession.Config, 
 		Map = CurrentSession.CurrentMap,
+		ProxyStorage = {},
 		TotalRoomCount = 0;
 		RoomCount = {}, 
 		NextRoomID = 1,	
@@ -46,12 +50,28 @@ end
 
 function Room:InitDoorwayData()
 	local Map: string = self.Map
-	local ConnectivePlaces: Folder = RoomFolder[Map]:WaitForChild("ConnectivePlaces")
 	
+	--// Reusing cached maps
+	local Cached = MapCache[Map]
+	if Cached then
+		self.DoorwayDatabase = Cached.DoorwayDatabase
+		self.ProxyStorage = Cached.ProxyStorage
+		return
+	end
+	
+	--// Database setup
+	local ConnectivePlaces: Folder = RoomFolder[Map]:WaitForChild("ConnectivePlaces")
 	self.DoorwayDatabase = {}
 	local Database = self.DoorwayDatabase
 	
 	for _, RoomModel: Model in ConnectivePlaces:GetChildren() do
+		--// Setting up proxy
+		local Proxy = Instance.new("Model")                 
+		Proxy.Name = RoomModel.Name                         
+		RoomModel.BoundaryBoxes:Clone().Parent = Proxy      
+		Proxy.WorldPivot = RoomModel:GetPivot()             
+		self.ProxyStorage[RoomModel.Name] = Proxy    
+		
 		for _, Door: Model in RoomModel.Doorway:GetChildren() do
 			--// Validate Doorway Attributes
 			self:ApplyDoorwayDefault(Door)
@@ -63,7 +83,17 @@ function Room:InitDoorwayData()
 
 			table.insert(Database[DoorType][RoomModel.Name], Door.Name)
 		end
+		
+		--// Make spatial query more efficient
+		for _, Part in RoomModel:GetDescendants() do
+			if Part:IsA("BasePart") and not Part.CanCollide and not Part:IsDescendantOf(RoomModel.BoundaryBoxes) then
+				Part.CanQuery = false
+				Part.CanTouch = false
+			end
+		end
 	end
+	
+	MapCache[Map] = { DoorwayDatabase = self.DoorwayDatabase, ProxyStorage = self.ProxyStorage }
 end
 
 --// Generation Functions

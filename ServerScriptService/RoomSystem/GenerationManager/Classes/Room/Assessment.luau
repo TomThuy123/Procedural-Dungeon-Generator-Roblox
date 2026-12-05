@@ -96,6 +96,7 @@ function Assessment:AssessConnRoom(CurrData: RoomData, CurrDoorway: Model): (Mod
 		local RandomIndex: number = self.RNG:NextInteger(1, #ConnRoomNames)
 		local SelectedName: string = ConnRoomNames[RandomIndex]
 		local CandidateConnRoom: Model = RoomFolder[self.Map]["ConnectivePlaces"][SelectedName]
+		local ConnProxy: Model = self.ProxyStorage[SelectedName]
 
 		--// Assess ConnDoorway
 		local ConnDoorway: Model? = self:AssessConnDoorway(CurrData, CurrDoorway, CandidateConnRoom)
@@ -103,6 +104,7 @@ function Assessment:AssessConnRoom(CurrData: RoomData, CurrDoorway: Model): (Mod
 		--// Validate ConnDoorway
 		if ConnDoorway then
 			local ConnRoom: Model = CandidateConnRoom:Clone()
+			ConnRoom:PivotTo(ConnProxy:GetPivot())
 			return ConnRoom, ConnRoom.Doorway[ConnDoorway.Name]
 		end
 
@@ -116,6 +118,7 @@ function Assessment:AssessConnDoorway(CurrData: RoomData, CurrDoorway: Model, Co
 	--// Room and Door Info
 	local CurrDoorType: string = CurrDoorway:GetAttribute("Type")
 	local ConnRoomName: string = ConnRoom.Name
+	local ConnProxy: Model = self.ProxyStorage[ConnRoomName]
 	local ConnDoorwayIDs = table.clone(self.DoorwayDatabase[CurrDoorType][ConnRoomName])
 	table.sort(ConnDoorwayIDs)
 
@@ -133,7 +136,7 @@ function Assessment:AssessConnDoorway(CurrData: RoomData, CurrDoorway: Model, Co
 		if not CurrToConnCheck or not ConnToCurrCheck then continue end
 		
 		--// New Room Positioning
-		Placement.AlignRoom(CurrDoorway, ConnRoom, ConnDoorway)
+		Placement.AlignRoom(CurrDoorway, ConnRoom, ConnDoorway, ConnProxy) 
 		
 		--// Additional Checks
 		local Context: ContextType = {
@@ -143,8 +146,9 @@ function Assessment:AssessConnDoorway(CurrData: RoomData, CurrDoorway: Model, Co
 			Map = self.Map,
 			Config = self.Config,
 			RoomObject = self,
+			ConnProxy = ConnProxy
 		}
-		if not RoomCustoms.CheckCustom(Context) or not MapCustoms.CheckCustom(Context) or Placement.CheckCollision(ConnRoom) then continue end
+		if not RoomCustoms.CheckCustom(Context) or not MapCustoms.CheckCustom(Context) or Placement.CheckCollision(ConnProxy) then continue end
 
 		return ConnDoorway
 	end

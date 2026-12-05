@@ -6,10 +6,11 @@ local Map = {
 			};
 			DepthRange = { Min = 20 }
 		};
-		RoomA5 = {
-			DepthRange = {  }
+		RoomA4 = {
+			CanOnlyConnectWith = {
+				RoomType = {["RoomA2"] = true}
+			};
 		};
-		
 	};
 	MapWithCustom = {
 	};

@@ -12,7 +12,6 @@ function Backtrack:Backtrack(): Model?
 		self.SoftBacktrackCounter += 1
 		--// Generate New Room
 		local ConnRoom: Model? = self:AssessCurrRoom()
-
 		if ConnRoom then return ConnRoom end
 	end
 
@@ -54,9 +53,9 @@ function Backtrack:DeleteRoom(): Model?
 	local ParentDoorwayName: string = LeafData.ParentRoom.DoorwayIdParent
 	local LeafDoorwayName: string = LeafData.ParentRoom.DoorwayIdChild
 	
-	if not ParentData.Model.Doorway:FindFirstChild(ParentDoorwayName) or not LeafData.Model.Doorway:FindFirstChild(LeafDoorwayName) then return nil end
-	local ParentDoorway: Model = ParentData.Model.Doorway:WaitForChild(ParentDoorwayName)
-	local LeafDoorway: Model = LeafData.Model.Doorway:WaitForChild(LeafDoorwayName)
+	local ParentDoorway: Model? = ParentData.Model.Doorway:FindFirstChild(ParentDoorwayName)
+	local LeafDoorway: Model? = LeafData.Model.Doorway:FindFirstChild(LeafDoorwayName)
+	if not LeafDoorway or not ParentDoorway then return nil end
 	
 	--// Unregistering connections
 	LeafData.Neighbours[ParentID] = nil

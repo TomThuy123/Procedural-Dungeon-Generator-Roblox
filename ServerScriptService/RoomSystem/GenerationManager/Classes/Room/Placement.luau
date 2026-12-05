@@ -19,13 +19,13 @@ local Placement = {}
 
 --// Room Functions
 
-function Placement.AlignRoom(CurrDoorway: Model, ConnRoom: Model, ConnDoorway: Model)
+function Placement.AlignRoom(CurrDoorway: Model, ConnRoom: Model, ConnDoorway: Model, ConnProxy: Model)
 	local CurrDoorPivot: CFrame = CurrDoorway.DoorPivot.WorldCFrame
 	local ConnDoorPivot: CFrame = ConnDoorway.DoorPivot.WorldCFrame
 	local ConnDoorOffset: CFrame = ConnRoom:GetPivot():ToObjectSpace(ConnDoorPivot)
 	local TargetConnDoorCFrame: CFrame = CurrDoorPivot * CFrame.Angles(0, math.pi, 0)
 
-	ConnRoom:PivotTo(TargetConnDoorCFrame * ConnDoorOffset:Inverse())
+	ConnProxy:PivotTo(TargetConnDoorCFrame * ConnDoorOffset:Inverse())
 end
 
 function Placement.CheckCollision(RoomModel: Model): boolean

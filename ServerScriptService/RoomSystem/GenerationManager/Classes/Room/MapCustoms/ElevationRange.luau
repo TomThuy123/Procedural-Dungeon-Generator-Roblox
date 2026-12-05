@@ -5,7 +5,7 @@ type ContextType = RoomTypes.ContextType
 local module = {}
 
 function module.Check(Context: ContextType, Info): boolean?
-	local ConnRoom = Context.ConnRoom
+	local ConnProxy = Context.ConnProxy
 	local RoomObject = Context.RoomObject
 	
 	if typeof(Info) ~= "table" then return nil end
@@ -17,7 +17,7 @@ function module.Check(Context: ContextType, Info): boolean?
 	
 	local StarterRoom = RoomObject.RoomData[1].Model
 	
-	local Distance = ConnRoom:GetPivot().Position.Y - StarterRoom:GetPivot().Position.Y
+	local Distance = ConnProxy:GetPivot().Position.Y - StarterRoom:GetPivot().Position.Y
 	return Distance >= Min and Distance <= Max 
 end
 

@@ -15,6 +15,7 @@ export type ContextType = {
 	CurrData: RoomData,
 	ConnDoorway: Model,
 	ConnRoom: Model,
+	ConnProxy: Model,
 	Map: string,
 	Config: {[string]: any},
 	RoomObject: any,

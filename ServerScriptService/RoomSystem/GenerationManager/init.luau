@@ -26,7 +26,7 @@ function GenerationSystem.new()
 	local self = setmetatable({}, GenerationSystem)
 	self.Session = Session.new()
 	self.GenerationPlot = workspace:WaitForChild("GenerationPlot")
-	
+
 	return self
 end
 
@@ -69,7 +69,7 @@ function GenerationSystem:StartSession(Data: SessionData)
 	if typeof(Data.GenerationCap) ~= "number" then return end
 	if typeof(Data.RequiredRoomCnt) ~= "number" then return end
 	-----------|| Validation ||-----------
-	
+
 	--// Establishing Map
 	local MapName: string = Data.Map
 	if not MapFolder:FindFirstChild(MapName) then MapName = "Template" end
@@ -77,7 +77,7 @@ function GenerationSystem:StartSession(Data: SessionData)
 	local Config = require(MapFolder[MapName])
 	local CurrentSession = Session.new(Data, MapName, Config)
 	self.Session = CurrentSession
-	
+
 	--// Establishing Room
 	self:BuildAttempt()
 end
@@ -85,25 +85,21 @@ end
 --// Generation Functions
 function GenerationSystem:Generate()
 	local CurrentSession = self.Session
-	
-	------- || Validation || -------
-	if not CurrentSession.Ongoing then return end
-	------- || Validation || -------
-	
 	local RequiredRoomCount = CurrentSession.RequiredRoomCnt
-	
+
 	--// Time slicing
-	local FrameBudget = 1/120 
+	local FrameBudget = 1/240 
 	local FrameStart = os.clock()
-	
-	while CurrentSession.Room.TotalRoomCount < RequiredRoomCount do
+
+	while CurrentSession.Ongoing and CurrentSession.Room.TotalRoomCount < RequiredRoomCount do
 		local GeneratedRoom = CurrentSession.Room:GenerateRoom(self.GenerationPlot)
-		
+
 		if os.clock() - FrameStart > FrameBudget then
 			task.wait()
 			FrameStart = os.clock()
+			if not CurrentSession.Ongoing then return end
 		end
-		
+
 		if GeneratedRoom then  continue end
 
 		if CurrentSession.GenerationCounter >= CurrentSession.GenerationCap then
@@ -136,12 +132,5 @@ function GenerationSystem:BuildAttempt()
 	CurrentSession.Room:GenerateStartRoom(self.GenerationPlot)
 end
 
-
---// Generation Attempt
-local System = GenerationSystem.new()
-System:StartSession({Map = "Template", Seed = 1234, SoftBacktrackCap = 10, GenerationCap = 100, RequiredRoomCnt = 10})
-System:Generate()
-
-
-
+return GenerationSystem
 
